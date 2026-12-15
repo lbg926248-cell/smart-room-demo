@@ -1,3 +1,15 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+/unity-client/Library/
+/unity-client/Temp/
+/unity-client/Logs/
+/unity-client/obj/
+/unity-client/Build*/
+/unity-client/UserSettings/
+/unity-client/.vs/
+/unity-client/*.csproj
+/unity-client/*.sln
+/unity-client/MemoryCaptures/
+/unity-client/Recordings/

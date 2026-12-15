@@ -2,7 +2,7 @@
 
 [![Smart Room CI Pipeline](https://github.com/lbg926248-cell/smart-room-demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lbg926248-cell/smart-room-demo/actions/workflows/ci.yml)
 
-在遥控器上调节亮度，观察 3D 客厅里的灯光渐变。点击房间里的灯泡，遥控器也会同步更新。两个单文件网页共用 FastAPI 维护的房间状态，无需安装 Node.js 或数据库。
+在遥控器上调节亮度，观察 3D 客厅里的灯光渐变。点击房间里的灯泡，遥控器也会同步更新。网页遥控器、Three.js 房间与 Unity 桌面客户端共用 FastAPI 维护的房间状态，无需安装 Node.js 或数据库。
 
 ## 本地运行
 
@@ -51,18 +51,30 @@ Start-Process .\frontend\vr_room.html
 
 两个网页固定连接本机 `localhost:8000`。手机或独立头显上的 localhost 指向设备自身，跨设备演示需另行配置可访问的服务地址和安全连接。
 
+### 在 Unity 中打开客厅（可选）
+
+1. 先启动上面的 FastAPI 服务。只使用 Unity 时，也可以在仓库根目录单独运行 `.\.venv\Scripts\python.exe -m uvicorn backend.main:app`。
+2. 在 Unity Hub 中添加 [unity-client](unity-client/) 目录，使用 **Unity 2022.3.62f3c1** 打开。首次导入时 Unity 会自动生成本地缓存。
+3. 双击 `Assets/Scenes/LivingRoom.unity`，按 **Play**，点击 **Game** 视图。左上角显示 **LIVE** 表示已连接。
+4. 在网页遥控器中开灯、调亮度和温度，观察 Unity 中的灯光和温度牌。点击 Unity 灯泡或按空格，确认网页开关同步变化。左键拖动环视，滚轮缩放，按 R 复位。
+
+若显示 **Reconnecting...**，检查 [后端状态](http://localhost:8000/api/state) 和场景中 **Smart Room → Room Client → Server** 的地址（默认 `http://localhost:8000`）。当前 Unity 客户端支持桌面交互，WebXR 入口位于 Three.js 网页。
+
 ## 系统架构
 
 ```mermaid
 flowchart LR
     C["Web 遥控器"] -->|GET /api/state| A["FastAPI"]
     V["Three.js 虚拟房间"] -->|GET /api/state| A
+    U["Unity 桌面客厅"] -->|GET /api/state| A
+    U -->|POST /api/control| A
     C -->|POST /api/control| A
     V -->|POST /api/control| A
     A <-->|读取与校验后更新| S[("进程内房间状态")]
     A -->|成功后发送完整状态| W["WebSocket /ws"]
     W -->|JSON 广播| C
     W -->|JSON 广播| V
+    W -->|JSON 广播| U
 ```
 
 页面加载和 WebSocket 重连后均通过 HTTP 读取状态。写入成功时，发起方收到完整状态，所有在线客户端也会收到广播。校验失败时，服务端返回 HTTP 400，保留原状态且不广播。
@@ -86,6 +98,14 @@ smart-room-demo/
 ├── frontend/
 │   ├── controller.html        响应式遥控器
 │   └── vr_room.html           3D 场景与 WebXR 入口
+├── unity-client/              Unity 桌面客户端
+│   ├── Assets/
+│   │   ├── Scenes/            LivingRoom.unity 客厅场景
+│   │   ├── Scripts/           RoomClient.cs 网络同步与交互
+│   │   ├── Materials/         房间和家具材质
+│   │   └── Editor/            场景生成与联调工具
+│   ├── Packages/              包清单及版本锁定
+│   └── ProjectSettings/       编辑器版本及工程配置
 ├── tests/test_api.py          API 与 WebSocket 测试
 ├── .gitignore                 排除虚拟环境与测试缓存
 ├── requirements.txt           Python 依赖版本
@@ -103,4 +123,4 @@ smart-room-demo/
 
 pytest 通过 FastAPI TestClient 创建独立应用，覆盖初始状态、开关灯、温度与亮度边界、非法类型、关灯限制、失败时状态不变、多客户端广播及 CORS 预检。
 
-推送到 `main` 或向 `main` 发起拉取请求时，[Smart Room CI Pipeline](https://github.com/lbg926248-cell/smart-room-demo/actions/workflows/ci.yml) 在 Ubuntu 24.04 上配置 Python 3.9，安装依赖并执行 `python -m pytest -v`。流水线验证后端行为，浏览器渲染与头显交互需按上方步骤单独验收。
+推送到 `main` 或向 `main` 发起拉取请求时，[Smart Room CI Pipeline](https://github.com/lbg926248-cell/smart-room-demo/actions/workflows/ci.yml) 在 Ubuntu 24.04 上配置 Python 3.9，安装依赖并执行 `python -m pytest -v`。流水线仅验证后端行为。Unity 编译与播放模式、网页渲染及头显交互需单独验证。
