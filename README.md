@@ -4,7 +4,39 @@
 
 在遥控器上调节亮度，观察 3D 客厅里的灯光渐变。点击房间里的灯泡，遥控器也会同步更新。网页遥控器、Three.js 房间与 Unity 桌面客户端共用 FastAPI 维护的房间状态，无需安装 Node.js 或数据库。
 
-## 本地运行
+## 全栈 Docker Compose 一键启动
+
+准备好完整项目目录，启动 Docker Desktop（Linux 容器模式）。无需在宿主机安装 Python、Node.js 或 MQTT 服务。首次构建需要联网下载镜像和 Python 依赖，3D 页面还需访问 Three.js CDN。请先停止占用 8000 端口的本地 Uvicorn 和重复运行的模拟器，确保 8080 与 1884 端口可用。
+
+在包含 `docker-compose.yml` 的项目根目录运行：
+
+```sh
+docker-compose up -d --build
+docker-compose ps
+```
+
+若终端只提供新版插件命令，可将 `docker-compose` 替换为 `docker compose`。确认以下四个服务均为 `Up` 后，在运行 Docker 的电脑上打开两个网页。
+
+| 服务 | 访问入口或用途 |
+| --- | --- |
+| frontend | Nginx 提供 [遥控器](http://localhost:8080/controller.html) 和 [3D 客厅](http://localhost:8080/vr_room.html) |
+| backend | [API 文档](http://localhost:8000/docs)、[房间状态](http://localhost:8000/api/state) 和 `ws://localhost:8000/ws` |
+| simulator | 每 3 秒上报室温，无需宿主机端口 |
+| mosquitto | 宿主机 `127.0.0.1:1884`，容器网络 `mosquitto:1883` |
+
+等待几秒，确认两页显示相同的实时室温。用遥控器开灯，观察 3D 客厅变化。网页通过浏览器的 localhost 直接访问后端。8000 和 8080 映射到宿主机所有接口，服务没有登录鉴权，请在可信网络中演示。
+
+查看日志、校验配置或停止整套服务：
+
+```sh
+docker-compose logs --tail=30 backend simulator
+docker-compose config
+docker-compose down
+```
+
+停止后房间内存状态会重置。修改 Python 代码或依赖后重新运行启动命令；前端目录以只读方式挂载，修改 HTML 后刷新即可。Unity 编辑器仍在宿主机运行，可直接连接容器后端。
+
+## 本地 Python 开发（与全栈部署二选一）
 
 以下命令适用于 Windows PowerShell。准备 Python 3.9（与 CI 一致）和支持 WebGL 的现代浏览器。3D 页面需要联网从 npmmirror 加载 Three.js 0.160.0、OrbitControls 和 VRButton。
 
@@ -28,7 +60,7 @@ docker compose up -d mosquitto
 docker compose ps
 ```
 
-确认 `smart-room-mqtt` 显示 `Up`，端口为 `127.0.0.1:1884->1883/tcp`。如使用独立版 Compose，可将 `docker compose` 换为 `docker-compose`。Mosquitto 允许匿名连接，宿主机仅绑定回环地址，保留 1883 端口给原有 EMQX。后端和模拟器默认使用 `127.0.0.1:1884`。同一 Compose 网络内的客户端可设置 `MQTT_HOST=mosquitto` 和 `MQTT_PORT=1883`。
+确认 `smart-room-mqtt` 显示 `Up`，端口为 `127.0.0.1:1884->1883/tcp`。如使用独立版 Compose，可将 `docker compose` 换为 `docker-compose`。Mosquitto 允许匿名连接，宿主机仅绑定回环地址，保留 1883 端口给原有 EMQX。后端和模拟器默认使用 `127.0.0.1:1884`。同一 Compose 网络内的客户端可设置 `MQTT_BROKER_HOST=mosquitto` 和 `MQTT_BROKER_PORT=1883`。
 
 另开一个 PowerShell 窗口，在仓库根目录运行传感器，保持窗口开启，然后按下一节启动后端和网页。
 
@@ -85,6 +117,8 @@ Start-Process .\frontend\vr_room.html
 
 ```mermaid
 flowchart LR
+    N["Nginx · 8080"] -->|提供网页| C
+    N -->|提供网页| V
     C["Web 遥控器"] -->|GET /api/state| A["FastAPI"]
     V["Three.js 虚拟房间"] -->|GET /api/state| A
     U["Unity 桌面客厅"] -->|GET /api/state| A
@@ -132,7 +166,8 @@ smart-room-demo/
 │   │   └── Editor/            场景生成与联调工具
 │   ├── Packages/              包清单及版本锁定
 │   └── ProjectSettings/       编辑器版本及工程配置
-├── docker-compose.yml         Mosquitto 服务与端口映射
+├── Dockerfile                 后端与模拟器共用的 Python 镜像定义
+├── docker-compose.yml         四服务编排与端口映射
 ├── mosquitto/mosquitto.conf   本地测试用 Broker 配置
 ├── simulator/virtual_sensor.py 模拟室温传感器
 ├── tests/test_api.py          API 与 WebSocket 测试

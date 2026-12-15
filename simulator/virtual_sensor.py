@@ -9,8 +9,8 @@ import paho.mqtt.client as mqtt
 
 def main():
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    client.connect_async(os.getenv("MQTT_HOST", "127.0.0.1"),
-                         int(os.getenv("MQTT_PORT", "1884")))
+    client.connect_async(os.getenv("MQTT_BROKER_HOST", "127.0.0.1"),
+                         int(os.getenv("MQTT_BROKER_PORT", "1884")))
     client.loop_start()
     try:
         while True:

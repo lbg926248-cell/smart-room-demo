@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!SPEC.md
+!backend/
+!backend/**
+!simulator/
+!simulator/**
+**/__pycache__/
+**/*.pyc

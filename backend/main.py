@@ -57,8 +57,8 @@ def create_app(*, enable_mqtt=True) -> FastAPI:
 
         broker.on_connect = connected
         broker.on_message = received
-        broker.connect_async(os.getenv("MQTT_HOST", "127.0.0.1"),
-                             int(os.getenv("MQTT_PORT", "1884")))
+        broker.connect_async(os.getenv("MQTT_BROKER_HOST", "127.0.0.1"),
+                             int(os.getenv("MQTT_BROKER_PORT", "1884")))
         broker.loop_start()
         try:
             yield
