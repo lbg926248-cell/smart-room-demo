@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>栖居 · 3D 客厅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Microsoft YaHei",sans-serif;color:#173d37;background:#f5f4ed}button,input,a{cursor:pointer;touch-action:manipulation}button,a{font:inherit;color:inherit}button{border:0}a{text-decoration:none}header, .row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:24px 0;font-size:14px}header b{letter-spacing:2px}#status{font-size:13px}#status:before{content:'';display:inline-block;width:8px;height:8px;background:#dc8941;border-radius:50%;margin-right:8px}.online:before{background:#39b581!important}#error:not(:empty){position:fixed;z-index:20;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:15px 24px;background:#b9222e;color:white;border-radius:14px;box-shadow:0 6px 30px #6112;font-weight:bold}
+body{overflow:hidden;background:#233c3b;color:white}
+canvas{display:block}header,aside{position:fixed;background:#102e2de3;border-radius:22px;padding:14px 20px;z-index:2}
+header{top:16px;left:4%;width:92%}aside{bottom:84px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;pointer-events:none}
+#info{position:fixed;top:85px;left:4%;text-shadow:0 1px 4px #000;font-size:14px}
+</style>
+<header><a href="controller.html">← 遥控器</a><b>客厅</b><span id="status">连接中</span></header>
+<div id="error" role="alert"></div><div id="info">加载 3D 场景…</div>
+<aside>拖拽旋转 · 滚轮缩放 · 点击灯泡开关灯</aside>
+<script type="importmap">
+{"imports":{"three":"https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js"}}
+</script>
+<script type="module">
+const base='https://registry.npmmirror.com/three/0.160.0/files/examples/jsm/';
+const [T,{OrbitControls},{VRButton}]=await Promise.all([
+ import('three'),import(base+'controls/OrbitControls.js'),import(base+'webxr/VRButton.js')
+]).catch(e=>{document.getElementById('info').textContent='无法加载 Three.js，请检查网络并刷新';throw e});
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.05,60);
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.xr.enabled=true;
+const canvas=renderer.domElement;
+document.body.append(canvas,VRButton.createButton(renderer));
+const controls=new OrbitControls(camera,canvas);
+camera.position.set(0,1.65,4.3);
+controls.target.set(0,1.6,-1);
+controls.enablePan=false;
+controls.minDistance=4.6;controls.maxDistance=5.6;
+controls.minPolarAngle=1.28;controls.maxPolarAngle=1.81;
+controls.update();
+function size(){
+ renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.fov=camera.aspect<.8?73:54;
+ camera.updateProjectionMatrix();
+}
+size();addEventListener('resize',size);
+function mesh(geo,color,x,y,z){
+ const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color}));
+ obj.position.set(x,y,z);scene.add(obj);return obj;
+}
+const box=(w,h,d,c,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z);
+const cyl=(r,h,c,x,y,z)=>mesh(new T.CylinderGeometry(r,r,h,48),c,x,y,z);
+const wood=0x965b38, mint=0x40847a, cream=0xffefcf;
+for(let i=0;i<24;i++)box(.493,.06,12,i%2?0xbf8659:0xc58e60,i*.5-5.75,-.03,0);
+for(const sign of [-1,1]){
+ box(12,4,.1,sign<0?0xd9d6bf:cream,0,2,6*sign);
+ box(.1,4,12,0xe5ded1,6*sign,2,0);
+}
+box(12,.1,12,cream,0,4,0);
+for(let i=0;i<20;i++)box(.11,4,.1,wood,-5.8+i*.18,2,-5.88);
+// Sofa, cushions, rug and low table
+box(4.3,.48,1.5,mint,0,.39,-4.35);
+box(4.3,.98,.35,0x29635b,0,.86,-4.95);
+for(const sign of [-1,1]){
+ box(.32,.83,1.53,0x29635b,sign*2,.56,-4.35);
+ box(.76,.72,.29,sign<0?0xe8993e:cream,1.34*sign,1,-4.54).rotation.z=sign*.19;
+}
+cyl(2.32,.03,cream,0,.025,-2.5).scale.z=.68;
+cyl(1.05,.11,wood,0,.53,-2.2);
+cyl(.45,.48,0x613827,0,.27,-2.2);
+box(.53,.08,.37,mint,-.28,.63,-2.23).rotation.y=.3;
+cyl(.12,.22,cream,.32,.7,-2.2);
+cyl(.42,.8,0xc46540,-2.94,.4,-4.2);
+for(let i=0;i<11;i++){
+ const a=i*2.4;
+ const leaf=mesh(new T.SphereGeometry(1,18,14),i%2?0x487856:0x225947,-2.94+.38*Math.sin(a),1.36+.24*Math.cos(i),-4.2+.38*Math.cos(a));
+ leaf.scale.set(.18,.86,.24);
+ leaf.rotation.set(.6*Math.cos(a),0,-.6*Math.sin(a));
+}
+// Framed print
+box(2.6,1.64,.1,wood,-.66,2.56,-5.87);
+box(2.46,1.5,.1,cream,-.66,2.56,-5.81);
+cyl(.52,.04,0xe98544,-.66,2.56,-5.73).rotation.x=Math.PI/2;
+const sky=new T.HemisphereLight(0xd9eaff,0xbfac93,1.15);
+const light=new T.PointLight(0xffda91,0,15);
+light.position.set(0,2.98,-1.4);scene.add(sky,light);
+cyl(.39,.11,wood,0,3.88,-1.4);
+cyl(.055,.32,wood,0,3.69,-1.4);
+const bulb=mesh(new T.SphereGeometry(.35,48,32),0xffffff,0,3.3,-1.4);
+const cold=new T.Color(0x9fb6c9),warm=new T.Color(0xffcf62);
+// The sign is part of the scene so it remains visible in WebXR.
+const label=document.createElement('canvas');
+label.width=512;label.height=256;
+const ctx=label.getContext('2d'),texture=new T.CanvasTexture(label);
+texture.colorSpace=T.SRGBColorSpace;
+const sign=new T.Sprite(new T.SpriteMaterial({map:texture}));
+sign.scale.set(1.64,.82,1);sign.position.set(1.6,2.17,-4.1);scene.add(sign);
+let target=0,glow=0,lastTemp;
+function render(s){
+ target=s.light_on ? .12+.88*s.brightness/100:0;
+ $('info').textContent=s.light_on?'灯光开启 · '+s.brightness+'%':'灯光关闭';
+ if(lastTemp===s.ac_temp)return;
+ lastTemp=s.ac_temp;
+ ctx.fillStyle='#123c39';ctx.fillRect(0,0,512,256);
+ ctx.textAlign='center';ctx.fillStyle='#8ee2be';ctx.font='36px sans-serif';ctx.fillText('空调温度',256,63);
+ ctx.fillStyle='white';ctx.font='bold 136px Arial';ctx.fillText(s.ac_temp+'°C',256,208);
+ texture.needsUpdate=true;
+}
+const $=id=>document.getElementById(id), api='http://localhost:8000/api/';
+let state, revision=0, timer;
+function warn(msg){
+ $('error').textContent=msg; clearTimeout(timer);
+ timer=setTimeout(()=>$('error').textContent='',5500);
+}
+function accept(s){state=s; revision++; render(s)}
+async function refresh(){
+ const v=revision;
+ try{
+  const r=await fetch(api+'state',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(v===revision)accept(data);
+ }catch{if(!state)warn('无法获取房间状态，请检查 localhost:8000 后端服务')}
+}
+function connect(){
+ const ws=new WebSocket('ws://localhost:8000/ws');
+ ws.onopen=()=>{$('status').textContent='实时同步'; $('status').className='online';refresh()};
+ ws.onmessage=e=>accept(JSON.parse(e.data));
+ ws.onclose=()=>{$('status').textContent='正在重连';$('status').className='';setTimeout(connect,2000)};
+}
+let queue=Promise.resolve();
+function send(patch){
+ queue=queue.then(async()=>{
+  if(!state)return;
+  const v=revision;
+  const body=patch(state);
+  if(!body)return;
+  try{
+   const r=await fetch(api+'control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   const data=await r.json();
+   if(!r.ok){warn(data.detail||'操作失败');render(state)}
+   else { $('error').textContent=''; if(v===revision)accept(data) }
+  }catch{warn('连接失败，请检查后端服务');render(state);refresh()}
+ });
+}
+function toggle(){send(s=>({light_on:!s.light_on}))}
+refresh();connect();
+const ray=new T.Raycaster();
+let start;
+canvas.onpointerdown=e=>{start=e.isPrimary?[e.clientX,e.clientY]:null};
+canvas.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>6)start=null};
+canvas.onpointerup=e=>{
+ if(!start||e.button!==0)return;
+ start=null;
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera);
+ if(ray.intersectObject(bulb).length)toggle();
+};
+const rig=new T.Group();scene.add(rig);rig.add(camera);
+renderer.xr.addEventListener('sessionstart',()=>{controls.enabled=false;rig.position.z=4.3});
+renderer.xr.addEventListener('sessionend',()=>{rig.position.z=0;controls.enabled=true;controls.update()});
+for(let i=0;i<2;i++){
+ const hand=renderer.xr.getController(i);rig.add(hand);
+ hand.addEventListener('select',()=>{
+  ray.ray.origin.setFromMatrixPosition(hand.matrixWorld);
+  ray.ray.direction.set(0,0,-1).transformDirection(hand.matrixWorld);
+  if(ray.intersectObject(bulb).length)toggle();
+ });
+}
+const clock=new T.Clock();
+renderer.setAnimationLoop(()=>{
+ glow=T.MathUtils.damp(glow,target,6,clock.getDelta());
+ bulb.material.color.copy(cold).lerp(warm,glow);
+ bulb.material.emissive.copy(warm).multiplyScalar(glow*1.6);
+ light.intensity=glow*54;
+ renderer.render(scene,camera);
+});
+</script></html>

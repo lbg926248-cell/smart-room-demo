@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>栖居 · 客厅遥控器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Microsoft YaHei",sans-serif;color:#173d37;background:#f5f4ed}button,input,a{cursor:pointer;touch-action:manipulation}button,a{font:inherit;color:inherit}button{border:0}a{text-decoration:none}header, .row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:24px 0;font-size:14px}header b{letter-spacing:2px}#status{font-size:13px}#status:before{content:'';display:inline-block;width:8px;height:8px;background:#dc8941;border-radius:50%;margin-right:8px}.online:before{background:#39b581!important}#error:not(:empty){position:fixed;z-index:20;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:15px 24px;background:#b9222e;color:white;border-radius:14px;box-shadow:0 6px 30px #6112;font-weight:bold}
+main{width:min(840px,92%);margin:auto;padding-bottom:30px}
+.hero{position:relative;isolation:isolate;background:#163f3c;color:white;padding:32px;border-radius:28px;overflow:hidden}
+.hero svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1}
+h1{font-size:40px;margin:10px 0 24px}small{letter-spacing:3px;font-size:11px}
+a{display:inline-block;background:#fff;color:#173d37;padding:12px 19px;border-radius:30px;font-size:14px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+article{border-radius:26px;background:white;padding:28px;box-shadow:0 6px 24px #20351f06}
+h2{font-size:19px;margin:0;display:flex;align-items:center;gap:12px}
+h2 svg{width:44px;padding:10px;border-radius:15px;background:#fff1d4;stroke:#bc6817;fill:none;stroke-width:1.7;stroke-linecap:round}
+#power{width:64px;background:#d9dfdc;border-radius:30px;padding:5px}
+#power:after{display:block;content:'';background:white;border-radius:50%;width:28px;height:28px;transition:.25s}
+#power[aria-checked=true]{background:#e79533}
+#power[aria-checked=true]:after{transform:translateX(26px)}
+p{color:#637872;font-size:14px;margin:28px 0 13px}
+strong{font-size:44px;font-weight:500;letter-spacing:-2px}em{font-size:20px;font-style:normal}
+input{width:100%;margin:8px 0 0;height:36px;accent-color:#dc8522}
+#climate svg{background:#dff2ee;stroke:#197969}
+.temp{margin-top:32px}
+.temp button{background:#edf4f1;border-radius:50%;width:52px;height:52px;font-size:28px}
+button:disabled{opacity:.45;cursor:default}
+footer{text-align:center;font-size:13px;color:#70847e;margin-top:25px}
+@media(max-width:690px){section{grid-template-columns:1fr;gap:12px;margin-top:12px}article{padding:20px}.hero{padding:22px}.hero svg{right:-84px;opacity:.8}h1{font-size:32px}p,.temp{margin-top:16px}header{padding:18px 0}}
+</style>
+<main>
+<div id="error" role="alert"></div>
+<header><b>栖居　/　HABITAT</b><span id="status">连接中</span></header>
+<div class="hero">
+<svg viewBox="0 0 420 220" aria-hidden="true">
+<circle cx="271" cy="94" r="64" fill="#ffdb92"/>
+<path d="M0 220Q90 198 171 98T420 70V220" fill="#75a598"/>
+<path d="M40 220Q110 52 248 147T420 90V220" fill="#39766b"/>
+<path d="M70 220Q225 198 290 125T420 108V220" fill="#24564e"/>
+<path d="M180 220Q320 120 420 161V220" fill="#10322f"/>
+</svg>
+<small>LIVING ROOM</small><h1>客厅</h1>
+<a href="vr_room.html" target="_blank" rel="noopener">进入 3D 房间　↗</a>
+</div>
+<section>
+<article>
+<div class="row"><h2><svg viewBox="0 0 24 24"><path d="M9 17C9 13 5 13 5 8a7 7 0 0114 0c0 5-4 5-4 9ZM10 21h4"/></svg>吸顶灯</h2>
+<button id="power" role="switch" aria-label="灯光开关" aria-checked="false" disabled></button></div>
+<p class="row"><span id="light">读取中</span><span>亮度 <b id="level">--</b>%</span></p>
+<input id="range" aria-label="亮度" type="range" min="0" max="100" step="1" disabled>
+</article>
+<article>
+<div class="row"><h2 id="climate"><svg viewBox="0 0 24 24"><path d="M12 2v20M3 7l18 10M3 17L21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4M18 19l-1-4 4-2M6 19l1-4-4-2M21 11l-4-2 1-4"/></svg>空调温度</h2><span>16–30°C</span></div>
+<div class="row temp"><button id="minus" aria-label="降温" disabled>−</button>
+<div><strong id="temp">--</strong> <em>°C</em></div>
+<button id="plus" aria-label="升温" disabled>+</button></div>
+</article>
+</section>
+<footer>灯光开启后可调节亮度</footer>
+</main>
+<script>
+let dragging=false;
+function render(s){
+ $('power').disabled=false;
+ $('power').setAttribute('aria-checked',s.light_on);
+ $('light').textContent=s.light_on?'已开启':'已关闭';
+ $('range').disabled=false;
+ if(!dragging)$('level').textContent=$('range').value=s.brightness;
+ $('temp').textContent=s.ac_temp;
+ $('minus').disabled=s.ac_temp<=16;
+ $('plus').disabled=s.ac_temp>=30;
+}
+const $=id=>document.getElementById(id), api='http://localhost:8000/api/';
+let state, revision=0, busy=false, timer;
+function warn(msg){
+ $('error').textContent=msg; clearTimeout(timer);
+ timer=setTimeout(()=>$('error').textContent='',5500);
+}
+function accept(s){state=s; revision++; render(s)}
+async function refresh(){
+ const v=revision;
+ try{
+  const r=await fetch(api+'state',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(v===revision)accept(data);
+ }catch{if(!state)warn('无法获取房间状态，请检查 localhost:8000 后端服务')}
+}
+function connect(){
+ const ws=new WebSocket('ws://localhost:8000/ws');
+ ws.onopen=()=>{$('status').textContent='实时同步'; $('status').className='online';refresh()};
+ ws.onmessage=e=>accept(JSON.parse(e.data));
+ ws.onclose=()=>{$('status').textContent='正在重连';$('status').className='';setTimeout(connect,2000)};
+}
+let queue=Promise.resolve();
+function send(patch){
+ queue=queue.then(async()=>{
+  if(!state)return;
+  const v=revision;
+  const body=patch(state);
+  if(!body)return;
+  try{
+   const r=await fetch(api+'control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   const data=await r.json();
+   if(!r.ok){warn(data.detail||'操作失败');render(state)}
+   else { $('error').textContent=''; if(v===revision)accept(data) }
+  }catch{warn('连接失败，请检查后端服务');render(state);refresh()}
+ });
+}
+function toggle(){send(s=>({light_on:!s.light_on}))}
+refresh();connect();
+$('power').onclick=toggle;
+$('range').oninput=e=>{dragging=true;$('level').textContent=e.target.value};
+$('range').onchange=e=>{
+ dragging=false;
+ const brightness=Number(e.target.value);
+ send(()=>({brightness}));
+};
+$('range').onpointercancel=()=>{dragging=false;render(state)};
+for(const [key,d] of [['minus',-1],['plus',1]]){
+ $(key).onclick=()=>send(s=>{
+  const ac_temp=s.ac_temp+d;
+  if(ac_temp>=16&&ac_temp<=30)return {ac_temp};
+ });
+}
+</script></html>
