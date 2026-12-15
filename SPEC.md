@@ -29,3 +29,10 @@
 ## 4. 实时通信协议 (WebSocket)
 - **连接地址**：`ws://localhost:8000/ws`
 - **推送机制**：每当 `/api/control` 成功更新了状态，后端必须立即通过 WebSocket 向所有已连接的 Web/VR 客户端广播最新的完整状态 JSON。
+## 5. 物联网消息总线协议 (MQTT)
+- **Broker 地址**：`127.0.0.1:1884`（Docker 容器内为 `mosquitto:1883`）
+- **控制指令下行主题**：`smartroom/living_room/command`
+  - 后端在 `/api/control` 校验通过后，必须将最新完整状态 JSON 发布到此主题，通知虚拟硬件执行动作。
+- **传感器数据上报主题**：`smartroom/living_room/telemetry`
+  - 模拟传感器脚本每隔 3 秒向此主题发布环境遥测数据，格式为：`{"current_temp": 25.4}`（浮点数，保留一位小数）。
+  - 后端订阅此主题，收到遥测数据后更新内部状态字段 `current_temp`（初始默认值 `26.0`），并通过 WebSocket 广播给前端。

@@ -19,6 +19,27 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+### 启动 Docker Mosquitto 和模拟传感器
+
+如需实时室温，先启动 Docker Desktop，在仓库根目录执行以下命令。只使用灯光和目标温度控制时可跳过此节。
+
+```powershell
+docker compose up -d mosquitto
+docker compose ps
+```
+
+确认 `smart-room-mqtt` 显示 `Up`，端口为 `127.0.0.1:1884->1883/tcp`。如使用独立版 Compose，可将 `docker compose` 换为 `docker-compose`。Mosquitto 允许匿名连接，宿主机仅绑定回环地址，保留 1883 端口给原有 EMQX。后端和模拟器默认使用 `127.0.0.1:1884`。同一 Compose 网络内的客户端可设置 `MQTT_HOST=mosquitto` 和 `MQTT_PORT=1883`。
+
+另开一个 PowerShell 窗口，在仓库根目录运行传感器，保持窗口开启，然后按下一节启动后端和网页。
+
+```powershell
+.\.venv\Scripts\python.exe simulator/virtual_sensor.py
+```
+
+模拟器每 3 秒向 `smartroom/living_room/telemetry` 发布一次模拟读数。网页遥控器和 3D 悬浮牌分别显示目标温度（`ac_temp`）与实时室温（`current_temp`，保留一位小数）。模拟读数独立于空调设定。首次收到数据前或连续 12 秒未收到数据时，遥控器显示“等待上报”，3D 牌显示 `--°C`。
+
+按 Ctrl+C 停止传感器，使用 `docker compose stop mosquitto` 停止本项目的消息服务。
+
 ### 一次启动后端和两个页面
 
 在仓库根目录整段执行。脚本会等待 API 就绪，再用默认浏览器打开遥控器和 3D 房间。请先确保 8000 端口空闲。
@@ -71,11 +92,16 @@ flowchart LR
     C -->|POST /api/control| A
     V -->|POST /api/control| A
     A <-->|读取与校验后更新| S[("进程内房间状态")]
-    A -->|成功后发送完整状态| W["WebSocket /ws"]
+    T["模拟传感器"] -->|每 3 秒发布 telemetry| M["Mosquitto · Docker"]
+    M -->|订阅 telemetry| A
+    A -->|发布 command| M
+    A -->|控制状态或室温更新| W["WebSocket /ws"]
     W -->|JSON 广播| C
     W -->|JSON 广播| V
     W -->|JSON 广播| U
 ```
+
+控制通过校验后，后端向 `smartroom/living_room/command` 发布控制状态。实时室温由后端订阅遥测主题后经 WebSocket 推送，无需浏览器直连 MQTT。
 
 页面加载和 WebSocket 重连后均通过 HTTP 读取状态。写入成功时，发起方收到完整状态，所有在线客户端也会收到广播。校验失败时，服务端返回 HTTP 400，保留原状态且不广播。
 
@@ -106,6 +132,9 @@ smart-room-demo/
 │   │   └── Editor/            场景生成与联调工具
 │   ├── Packages/              包清单及版本锁定
 │   └── ProjectSettings/       编辑器版本及工程配置
+├── docker-compose.yml         Mosquitto 服务与端口映射
+├── mosquitto/mosquitto.conf   本地测试用 Broker 配置
+├── simulator/virtual_sensor.py 模拟室温传感器
 ├── tests/test_api.py          API 与 WebSocket 测试
 ├── .gitignore                 排除虚拟环境与测试缓存
 ├── requirements.txt           Python 依赖版本

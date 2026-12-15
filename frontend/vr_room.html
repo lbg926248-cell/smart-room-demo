@@ -85,20 +85,33 @@ const bulb=mesh(new T.SphereGeometry(.35,48,32),0xffffff,0,3.3,-1.4);
 const cold=new T.Color(0x9fb6c9),warm=new T.Color(0xffcf62);
 // The sign is part of the scene so it remains visible in WebXR.
 const label=document.createElement('canvas');
-label.width=512;label.height=256;
+label.width=720;label.height=300;
 const ctx=label.getContext('2d'),texture=new T.CanvasTexture(label);
 texture.colorSpace=T.SRGBColorSpace;
 const sign=new T.Sprite(new T.SpriteMaterial({map:texture}));
-sign.scale.set(1.64,.82,1);sign.position.set(1.6,2.17,-4.1);scene.add(sign);
+sign.scale.set(2.88,1.2,1);scene.add(sign);
+function placeSign(){
+ const portrait=innerWidth/innerHeight<.8;
+ sign.position.set(portrait?0:2.15,2.28,-4.1);
+}
+placeSign();addEventListener("resize",placeSign);
 let target=0,glow=0,lastTemp;
 function render(s){
  target=s.light_on ? .12+.88*s.brightness/100:0;
  $('info').textContent=s.light_on?'灯光开启 · '+s.brightness+'%':'灯光关闭';
- if(lastTemp===s.ac_temp)return;
- lastTemp=s.ac_temp;
- ctx.fillStyle='#123c39';ctx.fillRect(0,0,512,256);
- ctx.textAlign='center';ctx.fillStyle='#8ee2be';ctx.font='36px sans-serif';ctx.fillText('空调温度',256,63);
- ctx.fillStyle='white';ctx.font='bold 136px Arial';ctx.fillText(s.ac_temp+'°C',256,208);
+ const temperatures=s.ac_temp+'|'+roomTemp;
+ if(lastTemp===temperatures)return;
+ lastTemp=temperatures;
+ ctx.fillStyle='#123c39';ctx.fillRect(0,0,label.width,label.height);
+ ctx.fillStyle='#40746b';ctx.fillRect(359,44,2,212);
+ ctx.textAlign='center';
+ for(const [x,title,value,color] of [
+  [180,'目标温度',s.ac_temp+'°C','#fff'],
+  [540,'实时室温',roomTemp+'°C','#94f1ce']
+ ]){
+  ctx.fillStyle='#d4ece6';ctx.font='54px sans-serif';ctx.fillText(title,x,94);
+  ctx.fillStyle=color;ctx.font='bold 100px Arial';ctx.fillText(value,x,228,320);
+ }
  texture.needsUpdate=true;
 }
 const $=id=>document.getElementById(id), api='http://localhost:8000/api/';
@@ -107,7 +120,16 @@ function warn(msg){
  $('error').textContent=msg; clearTimeout(timer);
  timer=setTimeout(()=>$('error').textContent='',5500);
 }
-function accept(s){state=s; revision++; render(s)}
+// HTTP 和控制广播可能不含遥测，保留最近一次有效读数。
+let roomTemp='--', telemetryTimer;
+function accept(s){
+ if(Number.isFinite(s.current_temp)){
+  roomTemp=s.current_temp.toFixed(1);
+  clearTimeout(telemetryTimer);
+  telemetryTimer=setTimeout(()=>{roomTemp='--';render(state)},12000);
+ }
+ state=s; revision++; render(s);
+}
 async function refresh(){
  const v=revision;
  try{

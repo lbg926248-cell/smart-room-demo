@@ -9,7 +9,7 @@ INITIAL = {"room_id": "living_room", "light_on": False, "brightness": 80, "ac_te
 
 @pytest.fixture
 def client():
-    with TestClient(create_app()) as session:
+    with TestClient(create_app(enable_mqtt=False)) as session:
         yield session
 
 
